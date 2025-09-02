@@ -1,0 +1,39 @@
+# Node.js
+node_modules/
+
+# Build output
+dist/
+
+# Vite
+.vite/
+
+# Tailwind CSS
+*.css
+!src/**/*.css
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Misc
+.env
+.env.local
+.env.*.local
+
+# Others
+*.log
+
+# Optional: ignore package-lock.json if using yarn
+package-lock.json
