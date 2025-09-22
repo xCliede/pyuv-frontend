@@ -1,5 +1,10 @@
 import { SerialComms } from "./SerialComms";
-import chalk from "chalk";
+import { logInfo, logError, logRx, logTx } from "./CommsLogUtils";
+import { promiseTimeout, runAsyncTasksSequentially } from "./PromiseUtils";
+import { resolve } from "path";
+import { createReadStream, readFileSync, statSync } from "fs";
+import { crc32 } from "@foxglove/crc";
+import { readdirSync } from "fs";
 
 const PORT = "COM3";
 const BAUD = 115200;
@@ -7,74 +12,82 @@ const BAUD = 115200;
 let isBaudChangeInProgress = false;
 let isReadyForUpload = false;
 let isDeviceIdle = false;
+let isDeviceReadyToReceive = false;
 
 let expectedBaudRate: number = -1;
 
-function promiseTimeout(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+const filesToUpload: { source: string; destination: string }[] = [];
+
+const DIST_DIR = resolve(process.cwd(), "dist");
+
+try {
+    const s = statSync(DIST_DIR);
+    if (!s.isDirectory()) {
+        logError(`${DIST_DIR} is not a directory`);
+    } else {
+        const walk = (dir: string) => {
+            for (const name of readdirSync(dir)) {
+                const full = resolve(dir, name);
+                const st = statSync(full);
+                if (st.isDirectory()) {
+                    walk(full);
+                } else if (st.isFile()) {
+                    const relToDist = full.slice(DIST_DIR.length + 1).replace(/\\/g, "/");
+                    const sourceRelative = `dist/${relToDist}`; // e.g. "dist/index.html"
+                    const destination = `/www/${relToDist}`;    // e.g. "/www/index.html"
+                    filesToUpload.push({ source: sourceRelative, destination });
+                }
+            }
+        };
+        walk(DIST_DIR);
+        logInfo(`Queued ${filesToUpload.length} file(s) from ${DIST_DIR} for upload.`);
+    }
+} catch (err) {
+    logError(`Failed to read dist directory ${DIST_DIR}`, err);
+    process.exit(1);
 }
+
+let outString = "Will upload the following files:\n";
+filesToUpload.forEach((f) => {
+    outString += ` - ${f.source} -> ${f.destination}\n`;
+});
+outString = outString.substring(0, outString.length - 1);
+logInfo(outString);
 
 const serialComms = new SerialComms(PORT, BAUD);
 
-function onScriptInterruptCalled() {
-    serialComms.close().catch((err) => {
-        console.error("Error during port close:", err);
-    });
-}
-
-function coutMonitor(message: string) {
-    const tag =
-        chalk.rgb(80, 80, 80)("[ monitor ") +
-        chalk.rgb(80, 80, 250)("<=") +
-        chalk.rgb(80, 80, 80)(" ]");
-    console.log(tag + " " + chalk.rgb(180, 180, 180)(message.replace(/\r?\n$/, "")));
-}
-
-function coutSend(message: string) {
-    const tag =
-        chalk.rgb(80, 80, 80)(`[ ${"send".padEnd(7,' ')} `) +
-        chalk.rgb(80, 250, 80)("=>") +
-        chalk.rgb(80, 80, 80)(" ]");
-    console.log(tag + " " + chalk.rgb(180, 180, 180)(message.replace(/\r?\n$/, "")));
-}
-
-function coutError(message: string, err?: unknown) {
-    let fullMessage = message;
-    
-    if (err) {
-        if (typeof err === "string") {
-            fullMessage += ": " + err;
-        } else if (err instanceof Error) {
-            fullMessage += ": " + err.message;
-        }
+async function closeComms(): Promise<void> {
+    try {
+        await serialComms.close();
+    } catch (err) {
+        logError(`Error closing serial communications`, err);
     }
-
-    console.log(chalk.red("[ error ] ") + chalk.rgb(255, 100, 100)(fullMessage));
 }
 
-function coutInfo(message: string) {
-    console.log(chalk.cyan("[ info ] ") + chalk.rgb(100, 255, 255)(message));
-}
-
-process.on("SIGINT", onScriptInterruptCalled);
-process.on("SIGTERM", onScriptInterruptCalled);
+process.on("SIGINT", closeComms);
+process.on("SIGTERM", closeComms);
 
 serialComms.events.on("data-recieved", (data) => {
     if (typeof data !== "string") {
-        console.log("Received non-string data:", data);
+        logError("Received non-string data:", data);
         return;
     }
 
-    coutMonitor(data);
+    logRx(data);
 
     processCommandsAsync(data).catch((err) => {
-        console.error("Error processing command:", err);
+        logError("Error processing command:", err);
     });
 });
 
-async function writeLine(line: string): Promise<void> {
-    coutSend(line);
+async function sendCommand(line: string): Promise<void> {
+    logTx(line);
     return serialComms.writeLine(line);
+}
+
+async function sendBuffer(buffer: Buffer): Promise<void> {
+    logTx(`<${buffer.length} bytes of binary data>`);
+    return serialComms.writeBuffer(buffer);
 }
 
 async function processCommandsAsync(data: string) {
@@ -92,8 +105,18 @@ async function processCommandsAsync(data: string) {
         return;
     }
 
+    if (line === "READY") {
+        await onReadyRecievedCallback(line);
+        return;
+    }
+
     if (line.startsWith("STATUS")) {
         await onStatusRecievedCallback(line);
+        return;
+    }
+
+    if (line.startsWith("ERROR")) {
+        await onErrorReceivedCallback(line);
         return;
     }
 }
@@ -111,114 +134,167 @@ async function onOKReceivedCallback(line: string): Promise<void> {
         await promiseTimeout(100);
 
         await serialComms.setBaudRate(expectedBaudRate);
-        isBaudChangeInProgress = false;
-        expectedBaudRate = -1;
 
         await promiseTimeout(500);
 
-        await writeLine("STATUS\n");
+        await sendCommand("STATUS\n");
+
+        isBaudChangeInProgress = false;
+        expectedBaudRate = -1;
+        return;
+    }
+
+    if (isDeviceReadyToReceive) {
+        isDeviceReadyToReceive = false;
+
+        logInfo("File upload complete.");
         return;
     }
 }
 
+async function onReadyRecievedCallback(line: string): Promise<void> {
+    logInfo("Device is ready to receive data.");
+    isDeviceReadyToReceive = true;
+}
+
 async function onBaudCommandReceivedCallback(line: string): Promise<void> {
     if (line.length <= 5) {
-        coutError(`Invalid baud rate received: ${line}`);
+        logError(`Invalid baud rate received: ${line}`);
         return;
     }
 
     const newBaud = parseInt(line.slice(5).trim(), 10);
     if (isNaN(newBaud) || newBaud <= 0) {
-        coutError(`Invalid baud rate received: ${line}`);
+        logError(`Invalid baud rate received: ${line}`);
         return;
     }
 
     if (newBaud === serialComms.baudRate) {
-        coutInfo(`Baud rate already at ${newBaud}, no change needed`);
+        logInfo(`Baud rate already at ${newBaud}, no change needed`);
         return;
     }
 
-    await writeLine(`BAUD ${newBaud}\n`);
+    await sendCommand(`BAUD ${newBaud}\n`);
 
     isBaudChangeInProgress = true;
     expectedBaudRate = newBaud;
 }
 
-async function initializeSerialComms(): Promise<void> {
+async function onErrorReceivedCallback(line: string): Promise<void> {
+    const message = line.slice(5).trim();
+
+    if (message) {
+        logError(`Device reported error: ${message}`);
+    } else {
+        logError(`Device reported an unspecified error`);
+    }
+}
+
+async function taskInitComms(): Promise<void> {
     const pollIntervalMs = 200;
 
     await serialComms.open();
 
-    await writeLine("STATUS\n");
+    await sendCommand("STATUS\n");
 
     while (!isDeviceIdle) {
         await promiseTimeout(pollIntervalMs);
     }
 }
 
-async function uploadDataToDevice(): Promise<void> {
+async function taskUploadData(): Promise<void> {
     const pollIntervalMs = 200;
 
-    await writeLine("UPLOAD_START\n");
+    await sendCommand("UPLOAD_START\n");
 
-    coutInfo("Waiting for device to be ready for upload...");
+    logInfo("Waiting for device to be ready for upload...");
 
     while (!isReadyForUpload) {
         await promiseTimeout(pollIntervalMs);
     }
 
-    coutInfo("Upload started...");
+    logInfo("Starting upload...");
 
-    coutInfo("Upload finished.");
+    for await (const fileEntry of filesToUpload) {
+        logInfo(`Uploading file ${fileEntry.source} to ${fileEntry.destination}...`);
+        const sourceFilePath = resolve(fileEntry.source);
+        const destFilePath = fileEntry.destination;
 
-    await writeLine("UPLOAD_STOP\n");
+        await putFile(sourceFilePath, destFilePath);
+    }
+    logInfo("Upload finished.");
+
+    await sendCommand("UPLOAD_STOP\n");
 }
 
-async function waitForDeviceToSettle(): Promise<void> {
+async function putFile(source: string, destination: string): Promise<void> {
+    const waitIntervalMs = 200;
+
+    const fileSize = statSync(source).size;
+    const fileContent = readFileSync(source);
+    const crc = crc32(fileContent);
+    const crcHex = crc.toString(16).toUpperCase().padStart(8, "0");
+
+    await sendCommand(`PUT ${destination} ${fileSize} ${crcHex}\n`);
+
+    // Wait for device to be ready to receive data
+    while (!isDeviceReadyToReceive) {
+        await promiseTimeout(waitIntervalMs);
+    }
+
+    logInfo(
+        `Uploading ${fileSize} bytes to ${destination} (CRC32: ${crcHex})...`
+    );
+
+    const fileReadStream = createReadStream(source, {
+        highWaterMark: 32 * 1024,
+    });
+
+    let sent = 0;
+    for await (const chunk of fileReadStream) {
+        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        await sendBuffer(buffer);
+        sent += buffer.length;
+
+        if (sent !== 0 && sent % (256 * 1024) === 0) {
+            logInfo(`Sent ${sent} / ${fileSize} bytes...`);
+        }
+    }
+
+    logInfo(`Sent ${sent} / ${fileSize} bytes...`);   
+    
+    // Wait for device to process the final chunk
+    while (isDeviceReadyToReceive) {
+        await promiseTimeout(waitIntervalMs);
+    }
+}
+
+async function taskWaitForSettle(): Promise<void> {
     const pollIntervalMs = 200;
 
-    coutInfo("Waiting for device to settle...");
+    logInfo("Waiting for device to settle...");
 
     while (isBaudChangeInProgress) {
         await promiseTimeout(pollIntervalMs);
     }
 
-    while (!isDeviceIdle) {
-        await promiseTimeout(pollIntervalMs * 3);
-        writeLine("STATUS\n");
-    }
+    if (!isDeviceIdle) {
+        await sendCommand("STATUS\n");
 
-    coutInfo("Device settled.");
-}
-
-const scriptStages = [
-    initializeSerialComms,
-    uploadDataToDevice,
-    waitForDeviceToSettle,
-];
-
-async function runScriptStagesSequentially() {
-    for (const stage of scriptStages) {
-        try {
-            await stage();
-        } catch (err) {
-            coutError("Error during process:", err);
-            break;
+        while (!isDeviceIdle) {
+            await promiseTimeout(pollIntervalMs * 3);
         }
     }
+
+
+    logInfo("Device settled.");
 }
 
-runScriptStagesSequentially()
+runAsyncTasksSequentially([taskInitComms, taskUploadData, taskWaitForSettle])
     .catch((err) => {
-        coutError("Error during script stages", err);
+        logError("Error during script stages", err);
     })
-    .finally(() => {
-        serialComms
-            .close()
-            .catch((err) => {
-                coutError("Error during serial communication close", err);
-            })
-            .finally(() => {
-                process.exit(0);
-            });
+    .finally(async () => {
+        await closeComms();
+        process.exit(0);
     });

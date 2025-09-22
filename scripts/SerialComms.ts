@@ -110,6 +110,21 @@ export class SerialComms {
         if (this.port.writableNeedDrain) await once(this.port, "drain");
     }
 
+    public async writeBuffer(buffer: Buffer): Promise<void> {
+        await new Promise<void>((resolve, reject) => {
+            this.port.write(buffer, (err) => {
+                if (err) {
+                    reject(new SerialCommsError(`Error writing to port: ${err}`));
+                } else {
+                    resolve();
+                }
+            });
+        });
+
+        // Avoid interleaving with device prints
+        if (this.port.writableNeedDrain) await once(this.port, "drain");
+    }
+
     public async setBaudRate(baudRate: number): Promise<void> {
         return new Promise<void>((resolve, reject) => {
             this.port.update({ baudRate: baudRate }, (err) => {
