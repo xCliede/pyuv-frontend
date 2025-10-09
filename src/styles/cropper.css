@@ -1,0 +1,66 @@
+/* Minimal CropperJS styles adapted for v2 (since cropperjs no longer ships cropper.css in dist)
+   These styles provide basic layout for the crop box and preview used by react-cropper.
+   If you want the official styles, install an earlier cropperjs version or copy from the library's repo.
+*/
+.cropper-container {
+    direction: ltr;
+    font-size: 0;
+    line-height: 0;
+    position: relative;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -ms-touch-action: none;
+    touch-action: none;
+}
+
+.cropper-container img {
+    display: block;
+    max-width: 100%;
+}
+
+.cropper-view-box,
+.cropper-face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cropper-view-box {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.cropper-drag-box {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cropper-modal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.cropper-line,
+.cropper-point {
+    position: absolute;
+}
+
+.cropper-point {
+    width: 5px;
+    height: 5px;
+    background-color: #fff;
+    border: 1px solid #000;
+}

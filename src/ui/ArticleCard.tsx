@@ -1,3 +1,5 @@
+import { truncateMiddle } from "../lib/string";
+
 type Item = {
   url: string;
   name: string;
@@ -14,13 +16,7 @@ export default function ArticleCard({ item, onDelete }: Props) {
 
   const src = item.url ?? "";
   const title = item.name ?? "Untitled";
-  const truncateDisplay = (s: string) => {
-    if (!s) return s;
-    // max 14 chars visible: first 4 + '...' + last 7
-    if (s.length <= 14) return s;
-    return `${s.slice(0, 3)}[...]${s.slice(-6)}`;
-  };
-  const displayTitle = truncateDisplay(title);
+  const displayTitle = truncateMiddle(title, 14) ?? title;
 
   const isValidFile = item.name && item.url;
 
