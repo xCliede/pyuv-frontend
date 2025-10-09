@@ -1,4 +1,4 @@
-import type { CropperHandle } from "./Cropper/Cropper";
+import type { CropperHandle } from "../ui/Cropper/Cropper";
 
 export async function getCropperArrayBuffer(
     cropper: CropperHandle
