@@ -2,14 +2,14 @@
 node_modules/
 
 # Build output
-dist/
+**/dist/
 
 # Vite
 .vite/
 
 # Tailwind CSS
 *.css
-!src/**/*.css
+!**/src/**/*.css
 
 # TypeScript
 *.tsbuildinfo

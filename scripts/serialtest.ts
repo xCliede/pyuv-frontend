@@ -18,7 +18,7 @@ let expectedBaudRate: number = -1;
 
 const filesToUpload: { source: string; destination: string }[] = [];
 
-const DIST_DIR = resolve(process.cwd(), "dist");
+const DIST_DIR = resolve(process.cwd(), "frontend/dist");
 
 try {
     const s = statSync(DIST_DIR);
@@ -33,7 +33,7 @@ try {
                     walk(full);
                 } else if (st.isFile()) {
                     const relToDist = full.slice(DIST_DIR.length + 1).replace(/\\/g, "/");
-                    const sourceRelative = `dist/${relToDist}`; // e.g. "dist/index.html"
+                    const sourceRelative = `frontend/dist/${relToDist}`; // e.g. "dist/index.html"
                     const destination = `/www/${relToDist}`;    // e.g. "/www/index.html"
                     filesToUpload.push({ source: sourceRelative, destination });
                 }
