@@ -1,5 +1,5 @@
 import { useImages } from "../api/useImages";
-import ArticleCard from "../components/article-card/ArticleCard";
+import ArticleCard from "../components/article-card/article-card";
 
 type Props = {
     onNavigateToUpload?: () => void;
