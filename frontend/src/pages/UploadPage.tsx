@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { truncateMiddle } from "../lib/string";
-import { Cropper, type CropperHandle } from "../components/cropper/Cropper";
+import {
+    Cropper,
+    type CropperHandle,
+    type CropperMode,
+} from "../components/cropper/Cropper";
 import { useImages } from "../api/useImages";
 import { getCropperArrayBuffer } from "./UploadPage.utils";
 import { sendOctetStreamWithProgress } from "../lib/api.utils";
@@ -13,9 +17,11 @@ export default function UploadPage() {
     const { data, isLoading, error, refetch } = useImages();
     const [fileName, setFileName] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
+    const [isDisabledUntilEdit, setIsDisabledUntilEdit] = useState(false);
     const [progress, setProgress] = useState(0);
     const [isCropperReady, setIsCropperReady] = useState(false);
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+    const [cropperMode, setCropperMode] = useState<CropperMode>("edit");
 
     useEffect(() => {
         if (!uploadedImage) {
@@ -98,6 +104,24 @@ export default function UploadPage() {
         return truncateMiddle(uniqueFileName);
     }, [error, isLoading, uniqueFileName]);
 
+    const isUploadButtonDisabled = useMemo(() => {
+        return (
+            !isCropperReady ||
+            uploading ||
+            !uniqueFileName ||
+            isDisabledUntilEdit
+        );
+    }, [isCropperReady, uploading, uniqueFileName, isDisabledUntilEdit]);
+
+    const onEditButtonClick = useCallback(() => {
+        setCropperMode("edit");
+        setIsDisabledUntilEdit(false);
+    }, []);
+
+    const onApplyButtonClick = useCallback(() => {
+        setCropperMode("preview");
+    }, []);
+
     const handleUploadClick = useCallback(async () => {
         if (!cropperRef.current || !isCropperReady) {
             console.warn("Cropper not ready");
@@ -120,6 +144,7 @@ export default function UploadPage() {
         setProgress(0);
 
         try {
+            setIsDisabledUntilEdit(true);
             await sendOctetStreamWithProgress(
                 buffer,
                 "POST",
@@ -164,40 +189,57 @@ export default function UploadPage() {
 
                 {uploadedImage && (
                     <div className="grid grid-cols-1 gap-4 items-start">
+                        <p className="text-sm text-white/80">
+                            Filename:{" "}
+                            <strong
+                                className="text-white"
+                                title={uniqueFileName ?? undefined}
+                            >
+                                {fileNameLabel}
+                            </strong>
+                        </p>
+                        <div className="flex items-center gap-3">
+                            <Button
+                                onClick={onApplyButtonClick}
+                                style={{
+                                    display:
+                                        cropperMode === "edit"
+                                            ? "block"
+                                            : "none",
+                                }}
+                                disabled={uploading}
+                            >
+                                Apply
+                            </Button>
+                            <Button
+                                onClick={onEditButtonClick}
+                                style={{
+                                    display:
+                                        cropperMode === "preview"
+                                            ? "block"
+                                            : "none",
+                                }}
+                                disabled={uploading}
+                            >
+                                Edit
+                            </Button>
+                            <Button
+                                onClick={handleUploadClick}
+                                disabled={isUploadButtonDisabled}
+                            >
+                                Upload
+                            </Button>
+                        </div>
                         <div className="w-full aspect-[4/3] flex items-center justify-center rounded-md overflow-hidden">
                             <Cropper
                                 ref={cropperRef}
                                 imageSource={uploadedImage}
                                 onImageReady={setIsCropperReady}
                                 disabled={uploading}
+                                mode={cropperMode}
                             />
-                        </div>
-
-                        <div className="flex-1">
-                            <div className="mt-4 flex items-center gap-3">
-                                <p className="text-sm text-white/80">
-                                    Filename:{" "}
-                                    <strong
-                                        className="text-white"
-                                        title={uniqueFileName ?? undefined}
-                                    >
-                                        {fileNameLabel}
-                                    </strong>
-                                </p>
-                                <Button
-                                    onClick={handleUploadClick}
-                                    disabled={
-                                        !isCropperReady ||
-                                        uploading ||
-                                        !uniqueFileName
-                                    }
-                                >
-                                    Upload
-                                </Button>
-                            </div>
-
                             {uploading && (
-                                <div className="mt-4">
+                                <div className="mt-4 w-full max-w-md absolute bg-black/70 p-4 rounded-md flex flex-col items-center">
                                     <ProgressBar progress={progress / 100} />
                                     <p className="text-xs text-white/70 mt-1">
                                         Uploading… {progress}%

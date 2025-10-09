@@ -16,14 +16,17 @@ export type CropperHandle = {
     getImageData(): Promise<Uint8Array>;
 };
 
+export type CropperMode = "edit" | "preview";
+
 type Props = {
     imageSource: string | undefined | null;
     disabled?: boolean;
+    mode?: CropperMode;
     onImageReady?: (isReady: boolean) => void;
 };
 
 export const Cropper = forwardRef<CropperHandle, Props>(function Cropper(
-    { imageSource, disabled, onImageReady }: Props,
+    { imageSource, disabled, mode, onImageReady }: Props,
     ref
 ) {
     const cropperContainerRef = useRef<HTMLDivElement | null>(null);
@@ -77,26 +80,45 @@ export const Cropper = forwardRef<CropperHandle, Props>(function Cropper(
         };
     }, [imageSource]);
 
-    const onApplyButtonClick = async () => {
-        const canvas = await cropperWrapper?.getCanvas();
-        if (canvas) {
-            setPreviewCanvas(canvas);
-            canvasContainerRef.current?.appendChild(canvas);
-            canvas.className = "w-full h-full object-contain aspect-4/3";
+    useEffect(() => {
+        const isEditMode = mode === "edit";
+
+        if (isEditMode === isEditing) {
+            return;
         }
 
-        setIsEditing(false);
-    };
-
-    const onEditButtonClick = async () => {
-        if (previewCanvas) {
-            canvasContainerRef.current?.removeChild(previewCanvas);
-            previewCanvas.remove();
-            setPreviewCanvas(null);
+        if (isEditMode) {
+            (async () => {
+                try {
+                    if (previewCanvas) {
+                        canvasContainerRef.current?.removeChild(previewCanvas);
+                        previewCanvas.remove();
+                        setPreviewCanvas(null);
+                    }
+                } catch (error) {
+                    console.error("Failed to initialize cropper:", error);
+                }
+            })().then(() => {
+                setIsEditing(true);
+            });
+        } else {
+            (async () => {
+                try {
+                    const canvas = await cropperWrapper?.getCanvas();
+                    if (canvas) {
+                        setPreviewCanvas(canvas);
+                        canvasContainerRef.current?.appendChild(canvas);
+                        canvas.className =
+                            "w-full h-full object-contain aspect-4/3";
+                    }
+                } catch (error) {
+                    console.error("Failed to get canvas from cropper:", error);
+                }
+            })().then(() => {
+                setIsEditing(false);
+            });
         }
-
-        setIsEditing(true);
-    };
+    }, [mode]);
 
     useEffect(() => {
         onImageReady?.(!isEditing);
@@ -170,31 +192,6 @@ export const Cropper = forwardRef<CropperHandle, Props>(function Cropper(
                     width: cropperContainerRef.current?.clientWidth,
                 }}
             ></div>
-            <div
-                className="flex items-center gap-3"
-                style={{
-                    visibility: cropperWrapper ? "visible" : "hidden",
-                }}
-            >
-                <Button
-                    onClick={onApplyButtonClick}
-                    style={{
-                        display: isEditing ? "block" : "none",
-                    }}
-                    disabled={disabled}
-                >
-                    Apply
-                </Button>
-                <Button
-                    onClick={onEditButtonClick}
-                    style={{
-                        display: !isEditing ? "block" : "none",
-                    }}
-                    disabled={disabled}
-                >
-                    Edit
-                </Button>
-            </div>
         </div>
     );
 });
