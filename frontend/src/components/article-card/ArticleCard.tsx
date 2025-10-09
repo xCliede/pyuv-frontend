@@ -1,4 +1,4 @@
-import { truncateMiddle } from "../lib/string";
+import { truncateMiddle } from "../../lib/string";
 
 type Item = {
     url: string;

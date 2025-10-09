@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { truncateMiddle } from "../lib/string";
-import Cropper, { type CropperHandle } from "../ui/Cropper/Cropper";
+import Cropper, { type CropperHandle } from "../components/Cropper/Cropper";
 import { useImages } from "../api/useImages";
 import { getCropperArrayBuffer } from "./UploadPage.utils";
 import { sendOctetStreamWithProgress } from "../lib/api.utils";
