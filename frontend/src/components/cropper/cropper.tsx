@@ -7,9 +7,9 @@ import {
     useRef,
     useState,
 } from "react";
-import "./Cropper.css";
-import cropperTemplate from "./Cropper.template.html?raw";
-import { CropperWrapper } from "./CropperWrapper";
+import "./cropper.css";
+import cropperTemplate from "./cropper.template.html?raw";
+import { CropperWrapper } from "./cropper.wrapper";
 
 export type CropperHandle = {
     getImageData(): Promise<Uint8Array>;
