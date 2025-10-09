@@ -1,35 +1,37 @@
-import { render } from 'react-dom'
-import App from './ui/App'
-import ExitCaptivePage from './ui/ExitCaptivePage'
-import './styles.css'
+import { render } from "react-dom";
+import App from "./ui/App";
+import ExitCaptivePage from "./ui/ExitCaptivePage";
+import "./styles.css";
 
-const root = document.getElementById('root')!;
+const root = document.getElementById("root")!;
 
 function Loading() {
-	return (
-		<div className="p-4 max-w-2xl mx-auto text-white">Checking network…</div>
-	);
+    return (
+        <div className="p-4 max-w-2xl mx-auto text-white">
+            Checking network…
+        </div>
+    );
 }
 
 render(<Loading />, root);
 
 export function testCaptiveUserAgent(): boolean {
-  const { userAgent } =  navigator;
+    const { userAgent } = navigator;
 
-  if (!userAgent) return false;
+    if (!userAgent) return false;
 
-  // Android captive assistant (varies by version; unreliable on some builds)
-  const androidCPL = /\bCaptivePortalLogin\b/i.test(userAgent);
+    // Android captive assistant (varies by version; unreliable on some builds)
+    const androidCPL = /\bCaptivePortalLogin\b/i.test(userAgent);
 
-  // Apple Captive Network Assistant (iOS/macOS)
-  // Shows up as "CaptiveNetworkSupport" / "CaptiveNetworkAssistant" on many versions
-  const appleCNA = /\bCaptiveNetwork(Support|Assistant)\b/i.test(userAgent);
+    // Apple Captive Network Assistant (iOS/macOS)
+    // Shows up as "CaptiveNetworkSupport" / "CaptiveNetworkAssistant" on many versions
+    const appleCNA = /\bCaptiveNetwork(Support|Assistant)\b/i.test(userAgent);
 
-  return androidCPL || appleCNA;
+    return androidCPL || appleCNA;
 }
 
 (async () => {
-	const captive = testCaptiveUserAgent();
-	if (captive) render(<ExitCaptivePage />, root);
-	else render(<App />, root);
+    const captive = testCaptiveUserAgent();
+    if (captive) render(<ExitCaptivePage />, root);
+    else render(<App />, root);
 })();

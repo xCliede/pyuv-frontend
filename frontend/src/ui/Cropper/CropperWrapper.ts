@@ -74,7 +74,7 @@ export class CropperWrapper {
         const sourceHeight = originalCanvas.height;
         const scale = Math.min(
             wantedWidth / sourceWidth,
-            wantedHeight / sourceHeight
+            wantedHeight / sourceHeight,
         );
 
         const finalWidth = Math.round(sourceWidth * scale);
@@ -91,7 +91,7 @@ export class CropperWrapper {
             destX,
             destY,
             finalWidth,
-            finalHeight
+            finalHeight,
         );
         resultCanvasContext.restore();
 
@@ -99,7 +99,7 @@ export class CropperWrapper {
             0,
             0,
             wantedWidth,
-            wantedHeight
+            wantedHeight,
         );
         const pixelData = imgData.data;
 
@@ -122,22 +122,22 @@ export class CropperWrapper {
     public destroy() {
         this.cropperSelection.removeEventListener(
             "change",
-            this.onCropperSelectionChangeBound
+            this.onCropperSelectionChangeBound,
         );
         this.cropperImage.removeEventListener(
             "transform",
-            this.onCropperImageTransformBound
+            this.onCropperImageTransformBound,
         );
     }
 
     private init() {
         this.cropperSelection.addEventListener(
             "change",
-            this.onCropperSelectionChangeBound
+            this.onCropperSelectionChangeBound,
         );
         this.cropperImage.addEventListener(
             "transform",
-            this.onCropperImageTransformBound
+            this.onCropperImageTransformBound,
         );
     }
 
@@ -181,7 +181,7 @@ export class CropperWrapper {
         if (selection.width != Math.round(cropperSelectionRect.width)) {
             if (Math.abs(aspectRatio - expectedAspectRatio) > 0.01) {
                 const targetHeight = Math.round(
-                    selection.width / expectedAspectRatio
+                    selection.width / expectedAspectRatio,
                 );
                 targetSelection = {
                     x: selection.x,
@@ -195,7 +195,7 @@ export class CropperWrapper {
         if (selection.height != Math.round(cropperSelectionRect.height)) {
             if (Math.abs(aspectRatio - expectedAspectRatio) > 0.01) {
                 const targetWidth = Math.round(
-                    selection.height * expectedAspectRatio
+                    selection.height * expectedAspectRatio,
                 );
                 targetSelection = {
                     x: selection.x,
@@ -218,7 +218,7 @@ export class CropperWrapper {
                 selection.x,
                 selection.y,
                 selection.width,
-                selection.height
+                selection.height,
             );
         }, 0);
     }
@@ -231,7 +231,7 @@ export class CropperWrapper {
 
         // 2. Apply the new matrix to the cropper image clone.
         cropperImageClone.style.transform = `matrix(${event.detail.matrix.join(
-            ", "
+            ", ",
         )})`;
 
         // 3. Make the cropper image clone invisible.

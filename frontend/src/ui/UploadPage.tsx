@@ -12,7 +12,7 @@ export default function UploadPage() {
     const [isCropperReady, setIsCropperReady] = useState(false);
 
     const [uploadedImage, setUploadedImage] = useState<string | undefined>(
-        undefined
+        undefined,
     );
     const currentObjectUrlRef = useRef<string | null>(null);
 
@@ -63,8 +63,8 @@ export default function UploadPage() {
     const uploadedFileName = isLoading
         ? "loading..."
         : error
-        ? "error"
-        : getUniqueFileName(fileName ?? "untitled.png");
+          ? "error"
+          : getUniqueFileName(fileName ?? "untitled.png");
 
     const onUploadClick = async () => {
         if (!cropperRef.current || !isCropperReady) {
@@ -80,7 +80,7 @@ export default function UploadPage() {
 
         const exactArrayBuffer = buffer.buffer.slice(
             buffer.byteOffset,
-            buffer.byteOffset + buffer.byteLength
+            buffer.byteOffset + buffer.byteLength,
         );
 
         // Send octet-stream request to /api/images/upload
@@ -93,7 +93,7 @@ export default function UploadPage() {
             }
             await uploadWithProgress(
                 exactArrayBuffer as ArrayBuffer,
-                setProgress
+                setProgress,
             );
 
             console.log("Upload successful");
@@ -177,7 +177,7 @@ export default function UploadPage() {
 
 function uploadWithProgress(
     arrayBuffer: ArrayBuffer,
-    onProgress: (p: number) => void
+    onProgress: (p: number) => void,
 ): Promise<Response> {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();

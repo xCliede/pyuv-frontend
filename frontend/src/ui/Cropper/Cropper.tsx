@@ -22,13 +22,13 @@ type Props = {
 
 export default forwardRef<CropperHandle, Props>(function Cropper(
     { imageSource, onImageReady }: Props,
-    ref
+    ref,
 ) {
     const cropperContainerRef = useRef<HTMLDivElement | null>(null);
     const canvasContainerRef = useRef<HTMLDivElement | null>(null);
     const cropperRef = useRef<CropperJS | null>(null);
     const [cropperWrapper, setCropperWrapper] = useState<CropperWrapper | null>(
-        null
+        null,
     );
     const [isEditing, setIsEditing] = useState(false);
     const [previewCanvas, setPreviewCanvas] =
@@ -146,7 +146,7 @@ export default forwardRef<CropperHandle, Props>(function Cropper(
             getImageData,
             isReady: !isEditing,
         }),
-        [getImageData, isEditing]
+        [getImageData, isEditing],
     );
 
     return (
@@ -202,7 +202,7 @@ async function canvasToJpegBytes(canvas: HTMLCanvasElement, quality = 0.92) {
         canvas.toBlob(
             (b) => (b ? resolve(b) : reject(new Error("JPEG export failed"))),
             "image/jpeg",
-            quality
+            quality,
         );
     });
 

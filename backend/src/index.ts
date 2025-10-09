@@ -34,7 +34,7 @@ app.get("/api/images", async (_req, res) => {
                     url: `/images/${encodeURIComponent(name)}`,
                     lastModified: stat.mtime,
                 };
-            })
+            }),
         );
 
         res.json(payload);
@@ -81,7 +81,7 @@ export const server = app.listen(port, () => {
     console.log(
         `Server listening on http://localhost:${port} (env: ${
             process.env.NODE_ENV || "development"
-        })`
+        })`,
     );
 });
 
