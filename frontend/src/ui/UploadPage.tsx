@@ -1,99 +1,129 @@
-import { useState, useRef, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { truncateMiddle } from "../lib/string";
 import Cropper, { type CropperHandle } from "./Cropper/Cropper";
 import { useImages } from "../api/useImages";
+import { getCropperArrayBuffer } from "./UploadPage.utils";
+import { sendOctetStreamWithProgress } from "../lib/api.utils";
 
 export default function UploadPage() {
     const cropperRef = useRef<CropperHandle>(null);
+    const progressResetTimeoutRef = useRef<number | null>(null);
     const { data, isLoading, error, refetch } = useImages();
     const [fileName, setFileName] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
     const [progress, setProgress] = useState(0);
     const [isCropperReady, setIsCropperReady] = useState(false);
 
-    const [uploadedImage, setUploadedImage] = useState<string | undefined>(
-        undefined,
-    );
-    const currentObjectUrlRef = useRef<string | null>(null);
+    const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!uploadedImage) {
+            return undefined;
+        }
+
+        return () => {
+            URL.revokeObjectURL(uploadedImage);
+        };
+    }, [uploadedImage]);
 
     useEffect(() => {
         return () => {
-            if (currentObjectUrlRef.current) {
-                URL.revokeObjectURL(currentObjectUrlRef.current);
-                currentObjectUrlRef.current = null;
+            if (progressResetTimeoutRef.current !== null) {
+                window.clearTimeout(progressResetTimeoutRef.current);
             }
         };
     }, []);
 
-    const fileOnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.currentTarget.files?.[0];
-        // revoke previous object url
-        if (currentObjectUrlRef.current) {
-            URL.revokeObjectURL(currentObjectUrlRef.current);
-            currentObjectUrlRef.current = null;
+    const handleFileChange = useCallback(
+        (event: React.ChangeEvent<HTMLInputElement>) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) {
+                const objectUrl = URL.createObjectURL(file);
+                setUploadedImage(objectUrl);
+                setFileName(file.name);
+            } else {
+                setUploadedImage(null);
+                setFileName(null);
+            }
+        },
+        []
+    );
+
+    const doesFileNameExist = useCallback(
+        (name: string) => data?.some((item) => item.name === name) ?? false,
+        [data]
+    );
+
+    const getUniqueFileName = useCallback(
+        (name: string) => {
+            if (!doesFileNameExist(name)) {
+                return name;
+            }
+
+            let suffix = 1;
+            let candidate = `${name}_${suffix}`;
+
+            while (doesFileNameExist(candidate)) {
+                suffix += 1;
+                candidate = `${name}_${suffix}`;
+            }
+
+            return candidate;
+        },
+        [doesFileNameExist]
+    );
+
+    const uniqueFileName = useMemo(() => {
+        if (!fileName) {
+            return null;
         }
-        if (file) {
-            const objectUrl = URL.createObjectURL(file);
-            currentObjectUrlRef.current = objectUrl;
-            setUploadedImage(objectUrl);
-            setFileName(file.name);
-        } else {
-            setUploadedImage(undefined);
-            setFileName(null);
-        }
-    };
 
-    const isFileNameExist = (name: string) => {
-        return data?.some((item) => item.name === name);
-    };
+        return getUniqueFileName(fileName);
+    }, [fileName, getUniqueFileName]);
 
-    const getUniqueFileName = (name: string) => {
-        if (isFileNameExist(name) == false) {
-            return name;
+    const fileNameLabel = useMemo(() => {
+        if (isLoading) {
+            return "Loading...";
         }
 
-        let i = 1;
-        while (isFileNameExist(`${name}_${i}`)) {
-            i++;
+        if (error) {
+            return "Unable to load filenames";
         }
 
-        return `${name}_${i}`;
-    };
+        if (!uniqueFileName) {
+            return "-";
+        }
 
-    const uploadedFileName = isLoading
-        ? "loading..."
-        : error
-          ? "error"
-          : getUniqueFileName(fileName ?? "untitled.png");
+        return truncateMiddle(uniqueFileName);
+    }, [error, isLoading, uniqueFileName]);
 
-    const onUploadClick = async () => {
+    const handleUploadClick = useCallback(async () => {
         if (!cropperRef.current || !isCropperReady) {
             console.warn("Cropper not ready");
             return;
         }
 
-        const buffer = await cropperRef.current.getImageData();
+        if (!uniqueFileName) {
+            console.warn("A file must be selected before uploading");
+            return;
+        }
+
+        const buffer = await getCropperArrayBuffer(cropperRef.current);
         console.log("Uploading", {
-            fileName: uploadedFileName,
+            fileName: uniqueFileName,
             size: buffer.byteLength,
         });
-
-        const exactArrayBuffer = buffer.buffer.slice(
-            buffer.byteOffset,
-            buffer.byteOffset + buffer.byteLength,
-        );
 
         // Send octet-stream request to /api/images/upload
         setUploading(true);
         setProgress(0);
 
         try {
-            if (exactArrayBuffer instanceof ArrayBuffer === false) {
-                console.warn("Expected ArrayBuffer might cause issue");
-            }
-            await uploadWithProgress(
-                exactArrayBuffer as ArrayBuffer,
-                setProgress,
+            await sendOctetStreamWithProgress(
+                buffer,
+                "POST",
+                "/api/upload",
+                setProgress
             );
 
             console.log("Upload successful");
@@ -102,10 +132,19 @@ export default function UploadPage() {
         } finally {
             setUploading(false);
             setProgress(100);
-            setTimeout(() => setProgress(0), 500);
+
+            if (progressResetTimeoutRef.current !== null) {
+                window.clearTimeout(progressResetTimeoutRef.current);
+            }
+
+            progressResetTimeoutRef.current = window.setTimeout(() => {
+                setProgress(0);
+                progressResetTimeoutRef.current = null;
+            }, 500);
+
             refetch();
         }
-    };
+    }, [isCropperReady, refetch, uniqueFileName]);
 
     return (
         <div className="max-w-2xl mx-auto p-4">
@@ -118,7 +157,7 @@ export default function UploadPage() {
                         type="file"
                         accept="image/*"
                         className="mt-2 block w-full text-sm text-white bg-white/3 rounded-md file:bg-white/10 file:py-2 file:px-3 file:rounded-md file:border-0"
-                        onChange={fileOnChange}
+                        onChange={handleFileChange}
                     />
                 </label>
 
@@ -136,17 +175,21 @@ export default function UploadPage() {
                             Filename:{" "}
                             <strong
                                 className="text-white"
-                                title={uploadedFileName ?? undefined}
+                                title={uniqueFileName ?? undefined}
                             >
-                                {truncateMiddle(uploadedFileName) ?? "—"}
+                                {fileNameLabel}
                             </strong>
                         </p>
 
                         <div className="mt-4 flex items-center gap-3">
                             <button
-                                disabled={!isCropperReady || uploading}
+                                disabled={
+                                    !isCropperReady ||
+                                    uploading ||
+                                    !uniqueFileName
+                                }
                                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-md text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                                onClick={onUploadClick}
+                                onClick={handleUploadClick}
                             >
                                 Upload
                             </button>
@@ -173,30 +216,4 @@ export default function UploadPage() {
             </div>
         </div>
     );
-}
-
-function uploadWithProgress(
-    arrayBuffer: ArrayBuffer,
-    onProgress: (p: number) => void,
-): Promise<Response> {
-    return new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", "/api/upload", true);
-        xhr.setRequestHeader("Content-Type", "application/octet-stream");
-
-        xhr.upload.onprogress = (ev) => {
-            if (ev.lengthComputable) {
-                onProgress(Math.round((ev.loaded / ev.total) * 100));
-            }
-        };
-
-        xhr.onload = () => {
-            // construct a minimal response-like object or resolve with status
-            if (xhr.status >= 200 && xhr.status < 300)
-                resolve(new Response(xhr.response));
-            else reject(new Error(`Upload failed: ${xhr.status}`));
-        };
-        xhr.onerror = () => reject(new Error("Network error"));
-        xhr.send(arrayBuffer);
-    });
 }
