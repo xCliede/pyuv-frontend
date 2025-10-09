@@ -1,10 +1,17 @@
 import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const projectRoot = fileURLToPath(new URL(".", import.meta.url));
+const frontendRoot = path.resolve(projectRoot, "frontend");
 
 export default defineConfig({
-    root: "frontend",
-    publicDir: "frontend/public",
+    root: frontendRoot,
+    envDir: projectRoot,
+    publicDir: path.resolve(frontendRoot, "public"),
     build: {
-        outDir: "frontend/dist",
+        outDir: path.resolve(frontendRoot, "dist"),
+        emptyOutDir: true,
         sourcemap: false,
         target: "es2018",
         cssCodeSplit: false,
@@ -18,6 +25,14 @@ export default defineConfig({
                 // Keep assets (images/font files) under assets/ with original extension
                 assetFileNames: "assets/[name][extname]",
             },
+        },
+    },
+    resolve: {
+        alias: {
+            react: "preact/compat",
+            "react-dom": "preact/compat",
+            "react-dom/test-utils": "preact/test-utils",
+            "react/jsx-runtime": "preact/jsx-runtime",
         },
     },
     server: {

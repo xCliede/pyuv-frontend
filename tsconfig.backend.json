@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "rootDir": "./backend/src",
+    "outDir": "./backend/dist",
+    "esModuleInterop": true,
+  },
+  "include": ["backend/src/**/*"]
+}
