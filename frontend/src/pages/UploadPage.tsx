@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { truncateMiddle } from "../lib/string";
-import Cropper, { type CropperHandle } from "../components/cropper/Cropper";
+import { Cropper, type CropperHandle } from "../components/cropper/Cropper";
 import { useImages } from "../api/useImages";
 import { getCropperArrayBuffer } from "./UploadPage.utils";
 import { sendOctetStreamWithProgress } from "../lib/api.utils";
+import { ProgressBar } from "../ui/progress-bar";
+import { Button } from "../ui/button";
 
 export default function UploadPage() {
     const cropperRef = useRef<CropperHandle>(null);
@@ -13,7 +15,6 @@ export default function UploadPage() {
     const [uploading, setUploading] = useState(false);
     const [progress, setProgress] = useState(0);
     const [isCropperReady, setIsCropperReady] = useState(false);
-
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
 
     useEffect(() => {
@@ -161,58 +162,51 @@ export default function UploadPage() {
                     />
                 </label>
 
-                <div className="grid grid-cols-1 gap-4 items-start">
-                    <div className="w-full aspect-[4/3] flex items-center justify-center rounded-md overflow-hidden">
-                        <Cropper
-                            ref={cropperRef}
-                            imageSource={uploadedImage}
-                            onImageReady={setIsCropperReady}
-                        />
-                    </div>
-
-                    <div className="flex-1">
-                        <p className="text-sm text-white/80">
-                            Filename:{" "}
-                            <strong
-                                className="text-white"
-                                title={uniqueFileName ?? undefined}
-                            >
-                                {fileNameLabel}
-                            </strong>
-                        </p>
-
-                        <div className="mt-4 flex items-center gap-3">
-                            <button
-                                disabled={
-                                    !isCropperReady ||
-                                    uploading ||
-                                    !uniqueFileName
-                                }
-                                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-md text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                                onClick={handleUploadClick}
-                            >
-                                Upload
-                            </button>
+                {uploadedImage && (
+                    <div className="grid grid-cols-1 gap-4 items-start">
+                        <div className="w-full aspect-[4/3] flex items-center justify-center rounded-md overflow-hidden">
+                            <Cropper
+                                ref={cropperRef}
+                                imageSource={uploadedImage}
+                                onImageReady={setIsCropperReady}
+                                disabled={uploading}
+                            />
                         </div>
 
-                        {uploading && (
-                            <div className="mt-4">
-                                <div className="w-full bg-white/10 rounded-full h-3 overflow-hidden">
-                                    <div
-                                        className="h-3 bg-green-500"
-                                        style={{
-                                            width: `${progress}%`,
-                                            transition: "width 200ms linear",
-                                        }}
-                                    />
-                                </div>
-                                <p className="text-xs text-white/70 mt-1">
-                                    Uploading… {progress}%
+                        <div className="flex-1">
+                            <div className="mt-4 flex items-center gap-3">
+                                <p className="text-sm text-white/80">
+                                    Filename:{" "}
+                                    <strong
+                                        className="text-white"
+                                        title={uniqueFileName ?? undefined}
+                                    >
+                                        {fileNameLabel}
+                                    </strong>
                                 </p>
+                                <Button
+                                    onClick={handleUploadClick}
+                                    disabled={
+                                        !isCropperReady ||
+                                        uploading ||
+                                        !uniqueFileName
+                                    }
+                                >
+                                    Upload
+                                </Button>
                             </div>
-                        )}
+
+                            {uploading && (
+                                <div className="mt-4">
+                                    <ProgressBar progress={progress / 100} />
+                                    <p className="text-xs text-white/70 mt-1">
+                                        Uploading… {progress}%
+                                    </p>
+                                </div>
+                            )}
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
         </div>
     );

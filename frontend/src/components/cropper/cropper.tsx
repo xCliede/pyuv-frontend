@@ -10,6 +10,7 @@ import {
 import "./cropper.css";
 import cropperTemplate from "./cropper.template.html?raw";
 import { CropperWrapper } from "./cropper.wrapper";
+import { Button } from "../../ui/button";
 
 export type CropperHandle = {
     getImageData(): Promise<Uint8Array>;
@@ -17,18 +18,19 @@ export type CropperHandle = {
 
 type Props = {
     imageSource: string | undefined | null;
+    disabled?: boolean;
     onImageReady?: (isReady: boolean) => void;
 };
 
-export default forwardRef<CropperHandle, Props>(function Cropper(
-    { imageSource, onImageReady }: Props,
-    ref,
+export const Cropper = forwardRef<CropperHandle, Props>(function Cropper(
+    { imageSource, disabled, onImageReady }: Props,
+    ref
 ) {
     const cropperContainerRef = useRef<HTMLDivElement | null>(null);
     const canvasContainerRef = useRef<HTMLDivElement | null>(null);
     const cropperRef = useRef<CropperJS | null>(null);
     const [cropperWrapper, setCropperWrapper] = useState<CropperWrapper | null>(
-        null,
+        null
     );
     const [isEditing, setIsEditing] = useState(false);
     const [previewCanvas, setPreviewCanvas] =
@@ -146,7 +148,7 @@ export default forwardRef<CropperHandle, Props>(function Cropper(
             getImageData,
             isReady: !isEditing,
         }),
-        [getImageData, isEditing],
+        [getImageData, isEditing]
     );
 
     return (
@@ -174,24 +176,24 @@ export default forwardRef<CropperHandle, Props>(function Cropper(
                     visibility: cropperWrapper ? "visible" : "hidden",
                 }}
             >
-                <button
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-md text-white font-medium"
+                <Button
+                    onClick={onApplyButtonClick}
                     style={{
                         display: isEditing ? "block" : "none",
                     }}
-                    onClick={onApplyButtonClick}
+                    disabled={disabled}
                 >
                     Apply
-                </button>
-                <button
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-md text-white font-medium"
+                </Button>
+                <Button
+                    onClick={onEditButtonClick}
                     style={{
                         display: !isEditing ? "block" : "none",
                     }}
-                    onClick={onEditButtonClick}
+                    disabled={disabled}
                 >
                     Edit
-                </button>
+                </Button>
             </div>
         </div>
     );
@@ -202,7 +204,7 @@ async function canvasToJpegBytes(canvas: HTMLCanvasElement, quality = 0.92) {
         canvas.toBlob(
             (b) => (b ? resolve(b) : reject(new Error("JPEG export failed"))),
             "image/jpeg",
-            quality,
+            quality
         );
     });
 

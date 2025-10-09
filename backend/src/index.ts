@@ -3,6 +3,9 @@ import morgan from "morgan";
 import path from "path";
 import { promises as fs } from "fs";
 
+const SIMULATE_SLOW_UPLOAD = true;
+const SIMULATE_SLOW_UPLOAD_DELAY = 2000;
+
 const app = express();
 
 const imagesDir = path.join(__dirname, "..", "public", "images");
@@ -34,7 +37,7 @@ app.get("/api/images", async (_req, res) => {
                     url: `/images/${encodeURIComponent(name)}`,
                     lastModified: stat.mtime,
                 };
-            }),
+            })
         );
 
         res.json(payload);
@@ -53,10 +56,25 @@ app.post("/api/upload", async (req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk) => {
         console.log("Received chunk of size:", chunk.length);
+
+        if (SIMULATE_SLOW_UPLOAD) {
+            const start = Date.now();
+            while (Date.now() - start < SIMULATE_SLOW_UPLOAD_DELAY) {
+                // Busy wait
+            }
+        }
+
         chunks.push(chunk);
     });
 
     req.on("end", async () => {
+        if (SIMULATE_SLOW_UPLOAD) {
+            const start = Date.now();
+            while (Date.now() - start < SIMULATE_SLOW_UPLOAD_DELAY) {
+                // Busy wait
+            }
+        }
+
         console.log("File upload complete");
         const buffer = Buffer.concat(chunks);
         const timems = Date.now();
@@ -81,7 +99,7 @@ export const server = app.listen(port, () => {
     console.log(
         `Server listening on http://localhost:${port} (env: ${
             process.env.NODE_ENV || "development"
-        })`,
+        })`
     );
 });
 
