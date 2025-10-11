@@ -1,4 +1,4 @@
-import { useImages } from "../api/useImages";
+import { useGetImages } from "../api/useGetImages";
 import ArticleCard from "../components/article-card/article-card";
 
 type Props = {
@@ -6,7 +6,7 @@ type Props = {
 };
 
 export default function ContentPage({ onNavigateToUpload }: Props) {
-    const { data, isLoading, error, refetch } = useImages();
+    const { data, isLoading, error, refetch } = useGetImages();
 
     if (isLoading) return <p>Loading...</p>;
     if (error) return <p>Error loading images</p>;

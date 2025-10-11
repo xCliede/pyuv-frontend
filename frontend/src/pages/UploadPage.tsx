@@ -4,21 +4,20 @@ import {
     Cropper,
     type CropperHandle,
     type CropperMode,
-} from "../components/cropper/Cropper";
-import { useImages } from "../api/useImages";
+} from "../components/cropper/cropper";
+import { useGetImages } from "../api/useGetImages";
 import { getCropperArrayBuffer } from "./UploadPage.utils";
-import { sendOctetStreamWithProgress } from "../lib/api.utils";
 import { ProgressBar } from "../ui/progress-bar";
 import { Button } from "../ui/button";
+import { useUploadImage } from "../api/useUploadImage";
 
 export default function UploadPage() {
     const cropperRef = useRef<CropperHandle>(null);
     const progressResetTimeoutRef = useRef<number | null>(null);
-    const { data, isLoading, error, refetch } = useImages();
+    const { data: images, isLoading: isLoadingImages, error: isErrorImages, refetch: refetchImages } = useGetImages();
+    const { mutate: uploadImage, isPending: isUploading, error: isErrorUpload, progress: uploadProgress } = useUploadImage();
     const [fileName, setFileName] = useState<string | null>(null);
-    const [uploading, setUploading] = useState(false);
     const [isDisabledUntilEdit, setIsDisabledUntilEdit] = useState(false);
-    const [progress, setProgress] = useState(0);
     const [isCropperReady, setIsCropperReady] = useState(false);
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
     const [cropperMode, setCropperMode] = useState<CropperMode>("edit");
@@ -57,8 +56,8 @@ export default function UploadPage() {
     );
 
     const doesFileNameExist = useCallback(
-        (name: string) => data?.some((item) => item.name === name) ?? false,
-        [data]
+        (name: string) => images?.some((item) => item.name === name) ?? false,
+        [images]
     );
 
     const getUniqueFileName = useCallback(
@@ -89,11 +88,11 @@ export default function UploadPage() {
     }, [fileName, getUniqueFileName]);
 
     const fileNameLabel = useMemo(() => {
-        if (isLoading) {
+        if (isLoadingImages) {
             return "Loading...";
         }
 
-        if (error) {
+        if (isErrorImages) {
             return "Unable to load filenames";
         }
 
@@ -102,16 +101,16 @@ export default function UploadPage() {
         }
 
         return truncateMiddle(uniqueFileName);
-    }, [error, isLoading, uniqueFileName]);
+    }, [isErrorImages, isLoadingImages, uniqueFileName]);
 
     const isUploadButtonDisabled = useMemo(() => {
         return (
             !isCropperReady ||
-            uploading ||
+            isUploading ||
             !uniqueFileName ||
             isDisabledUntilEdit
         );
-    }, [isCropperReady, uploading, uniqueFileName, isDisabledUntilEdit]);
+    }, [isCropperReady, isUploading, uniqueFileName, isDisabledUntilEdit]);
 
     const onEditButtonClick = useCallback(() => {
         setCropperMode("edit");
@@ -139,38 +138,9 @@ export default function UploadPage() {
             size: buffer.byteLength,
         });
 
-        // Send octet-stream request to /api/images/upload
-        setUploading(true);
-        setProgress(0);
-
-        try {
-            setIsDisabledUntilEdit(true);
-            await sendOctetStreamWithProgress(
-                buffer,
-                "POST",
-                "/api/upload",
-                setProgress
-            );
-
-            console.log("Upload successful");
-        } catch (error) {
-            console.error("Error uploading image:", error);
-        } finally {
-            setUploading(false);
-            setProgress(100);
-
-            if (progressResetTimeoutRef.current !== null) {
-                window.clearTimeout(progressResetTimeoutRef.current);
-            }
-
-            progressResetTimeoutRef.current = window.setTimeout(() => {
-                setProgress(0);
-                progressResetTimeoutRef.current = null;
-            }, 500);
-
-            refetch();
-        }
-    }, [isCropperReady, refetch, uniqueFileName]);
+        uploadImage(buffer);
+        setIsDisabledUntilEdit(true);
+    }, [isCropperReady, refetchImages, uniqueFileName]);
 
     return (
         <div className="max-w-2xl mx-auto p-4">
@@ -207,7 +177,7 @@ export default function UploadPage() {
                                             ? "block"
                                             : "none",
                                 }}
-                                disabled={uploading}
+                                disabled={isUploading}
                             >
                                 Apply
                             </Button>
@@ -219,7 +189,7 @@ export default function UploadPage() {
                                             ? "block"
                                             : "none",
                                 }}
-                                disabled={uploading}
+                                disabled={isUploading}
                             >
                                 Edit
                             </Button>
@@ -235,14 +205,21 @@ export default function UploadPage() {
                                 ref={cropperRef}
                                 imageSource={uploadedImage}
                                 onImageReady={setIsCropperReady}
-                                disabled={uploading}
+                                disabled={isUploading}
                                 mode={cropperMode}
                             />
-                            {uploading && (
+                            {isUploading && (
                                 <div className="mt-4 w-full max-w-md absolute bg-black/70 p-4 rounded-md flex flex-col items-center">
-                                    <ProgressBar progress={progress / 100} />
+                                    <ProgressBar progress={uploadProgress / 100} />
                                     <p className="text-xs text-white/70 mt-1">
-                                        Uploading… {progress}%
+                                        Uploading… {uploadProgress}%
+                                    </p>
+                                </div>
+                            )}
+                            {isErrorUpload && (
+                                <div className="mt-4 w-full max-w-md absolute bg-red-700/90 p-4 rounded-md flex flex-col items-center">
+                                    <p className="text-sm text-white">
+                                        Error: {isErrorUpload.message}
                                     </p>
                                 </div>
                             )}
