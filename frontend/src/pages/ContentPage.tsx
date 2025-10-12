@@ -1,5 +1,5 @@
 import { useGetImages } from "../api/useGetImages";
-import ArticleCard from "../components/article-card/article-card";
+import StoredImageCard from "../components/stored-image-card/stored-image-card";
 
 type Props = {
     onNavigateToUpload?: () => void;
@@ -31,13 +31,18 @@ export default function ContentPage({ onNavigateToUpload }: Props) {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {data?.map((item) => (
-                    <ArticleCard
-                        key={item.name}
-                        item={item}
-                        onDelete={handleDelete}
-                    />
-                ))}
+                {data?.map((item) => {
+                    const timestamp = Date.parse(item.lastModified);
+
+                    return (
+                        <StoredImageCard
+                            key={item.name}
+                            imgSrc={item.url ?? ""}
+                            title={item.name ?? "Untitled"}
+                            lastModified={isNaN(timestamp) ? undefined : new Date(timestamp)}
+                        />
+                    );
+                })}
             </div>
         </div>
     );

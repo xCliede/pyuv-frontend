@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from "preact/hooks";
 import { sendOctetStreamWithProgress } from "../lib/api.utils";
+import { invalidate } from "./validation-bus";
+import { VALIDATION_KEY } from "./useGetImages";
 
 export function useUploadImage() {
     const [isPending, setIsPending] = useState(false);
@@ -25,6 +27,7 @@ export function useUploadImage() {
         } finally {
             setIsPending(false);
             setProgress(100);
+            invalidate(VALIDATION_KEY);
 
             if (progressResetTimeoutRef.current !== null) {
                 window.clearTimeout(progressResetTimeoutRef.current);

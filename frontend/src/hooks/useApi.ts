@@ -1,4 +1,5 @@
 // hooks/useApi.ts
+import { subscribeInvalidation } from "@app/api/validation-bus";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 export type ApiState<T> = {
@@ -11,7 +12,7 @@ export type ApiState<T> = {
 export function useApi<T>(
     deps: unknown[], // like ['items', categoryId]
     fetcher: (signal: AbortSignal) => Promise<T>,
-    opts: { enabled?: boolean } = {},
+    opts: { enabled?: boolean } = {}
 ): ApiState<T> {
     const enabled = opts.enabled ?? true;
     const [data, setData] = useState<T>();
@@ -47,8 +48,16 @@ export function useApi<T>(
     useEffect(() => {
         if (!enabled) return;
         const cancel = reinvoke();
-        return cancel;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+
+        const unsubscribe = subscribeInvalidation(key, () => {
+            // trigger a reload on invalidate
+            reinvoke();
+        });
+
+        return () => {
+            cancel();
+            unsubscribe();
+        };
     }, [key, enabled]);
 
     return { data, isInProgress, error, reinvoke };

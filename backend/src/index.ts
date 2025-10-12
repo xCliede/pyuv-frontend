@@ -89,6 +89,22 @@ app.post("/api/upload", async (req, res) => {
     });
 });
 
+app.delete("/api/images/delete", async (req, res) => {
+    const { name } = req.query;
+    if (!name || typeof name !== "string") {
+        return res.status(400).json({ error: "Invalid image name" });
+    }
+
+    const filePath = path.join(imagesDir, name);
+    try {
+        await fs.unlink(filePath);
+        res.status(204).send();
+    } catch (err) {
+        console.error("Error deleting image:", err);
+        res.status(500).json({ error: "failed to delete image" });
+    }
+});
+
 app.get("/health", (_req, res) => {
     res.status(200).send("ok");
 });
