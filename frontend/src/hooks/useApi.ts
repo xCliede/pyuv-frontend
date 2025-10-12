@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 export type ApiState<T> = {
     data: T | undefined;
-    isLoading: boolean;
+    isInProgress: boolean;
     error: Error | undefined;
-    refetch: () => void;
+    reinvoke: () => void;
 };
 
 export function useApi<T>(
@@ -16,17 +16,17 @@ export function useApi<T>(
     const enabled = opts.enabled ?? true;
     const [data, setData] = useState<T>();
     const [error, setError] = useState<Error>();
-    const [isLoading, setLoading] = useState(false);
+    const [isInProgress, setIsInProgress] = useState(false);
     const bump = useRef(0); // cancels stale responses
 
     // stringify deps only if they are serializable; otherwise pass a stable key yourself
     const key = useMemo(() => JSON.stringify(deps), deps);
 
-    const refetch = () => {
+    const reinvoke = () => {
         bump.current++;
         const current = bump.current;
         const ac = new AbortController();
-        setLoading(true);
+        setIsInProgress(true);
         setError(undefined);
 
         fetcher(ac.signal)
@@ -38,7 +38,7 @@ export function useApi<T>(
                     setError(e);
             })
             .finally(() => {
-                if (current === bump.current) setLoading(false);
+                if (current === bump.current) setIsInProgress(false);
             });
 
         return () => ac.abort();
@@ -46,10 +46,10 @@ export function useApi<T>(
 
     useEffect(() => {
         if (!enabled) return;
-        const cancel = refetch();
+        const cancel = reinvoke();
         return cancel;
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key, enabled]);
 
-    return { data, isLoading, error, refetch };
+    return { data, isInProgress, error, reinvoke };
 }

@@ -6,9 +6,9 @@ type Props = {
 };
 
 export default function ContentPage({ onNavigateToUpload }: Props) {
-    const { data, isLoading, error, refetch } = useGetImages();
+    const { data, isInProgress, error } = useGetImages();
 
-    if (isLoading) return <p>Loading...</p>;
+    if (isInProgress) return <p>Loading...</p>;
     if (error) return <p>Error loading images</p>;
 
     const handleDelete = (fileName: string) => {

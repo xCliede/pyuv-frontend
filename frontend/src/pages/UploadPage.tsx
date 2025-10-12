@@ -14,7 +14,7 @@ import { useUploadImage } from "../api/useUploadImage";
 export default function UploadPage() {
     const cropperRef = useRef<CropperHandle>(null);
     const progressResetTimeoutRef = useRef<number | null>(null);
-    const { data: images, isLoading: isLoadingImages, error: isErrorImages, refetch: refetchImages } = useGetImages();
+    const { data: images, isInProgress: isLoadingImages, error: isErrorImages, reinvoke: refetchImages } = useGetImages();
     const { mutate: uploadImage, isPending: isUploading, error: isErrorUpload, progress: uploadProgress } = useUploadImage();
     const [fileName, setFileName] = useState<string | null>(null);
     const [isDisabledUntilEdit, setIsDisabledUntilEdit] = useState(false);
