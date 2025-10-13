@@ -11,11 +11,6 @@ export default function ContentPage({ onNavigateToUpload }: Props) {
     if (isInProgress) return <p>Loading...</p>;
     if (error) return <p>Error loading images</p>;
 
-    const handleDelete = (fileName: string) => {
-        // TODO: wire up delete logic (API call / state update)
-        console.log("delete", fileName);
-    };
-
     return (
         <div className="p-4">
             <div className="flex items-center justify-between mb-4">
