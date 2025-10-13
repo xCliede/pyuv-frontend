@@ -10,7 +10,6 @@ import {
 import "./cropper.css";
 import cropperTemplate from "./cropper.template.html?raw";
 import { CropperWrapper } from "./cropper.wrapper";
-import { Button } from "../../ui/button";
 
 export type CropperHandle = {
     getImageData(): Promise<Uint8Array>;

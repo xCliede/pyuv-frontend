@@ -22,7 +22,13 @@
             "react/jsx-runtime": ["./node_modules/preact/jsx-runtime"],
             "react-dom": ["./node_modules/preact/compat/"],
             "react-dom/*": ["./node_modules/preact/compat/*"],
-            "@app/*": ["frontend/src/*"],
+            "@api/*": ["frontend/src/api/*"],
+            "@components/*": ["frontend/src/components/*"],
+            "@hooks/*": ["frontend/src/hooks/*"],
+            "@lib/*": ["frontend/src/lib/*"],
+            "@pages/*": ["frontend/src/pages/*"],
+            "@ui/*": ["frontend/src/ui/*"],
+            "@app/*": ["frontend/src/*"]
         }
     },
     "include": ["frontend/src/**/*"],

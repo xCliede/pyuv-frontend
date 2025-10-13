@@ -29,10 +29,16 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            "react": "preact/compat",
+            react: "preact/compat",
             "react-dom": "preact/compat",
             "react-dom/test-utils": "preact/test-utils",
             "react/jsx-runtime": "preact/jsx-runtime",
+            "@api": path.resolve(frontendRoot, "src/api"),
+            "@components": path.resolve(frontendRoot, "src/components"),
+            "@hooks": path.resolve(frontendRoot, "src/hooks"),
+            "@lib": path.resolve(frontendRoot, "src/lib"),
+            "@pages": path.resolve(frontendRoot, "src/pages"),
+            "@ui": path.resolve(frontendRoot, "src/ui"),
             "@app": path.resolve(frontendRoot, "src"),
         },
     },

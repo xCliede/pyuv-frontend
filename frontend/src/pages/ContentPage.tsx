@@ -1,5 +1,5 @@
-import { useGetImages } from "../api/useGetImages";
-import StoredImageCard from "../components/stored-image-card/stored-image-card";
+import { useGetImages } from "@api/useGetImages";
+import StoredImageCard from "@components/stored-image-card/stored-image-card";
 
 type Props = {
     onNavigateToUpload?: () => void;
@@ -39,7 +39,11 @@ export default function ContentPage({ onNavigateToUpload }: Props) {
                             key={item.name}
                             imgSrc={item.url ?? ""}
                             title={item.name ?? "Untitled"}
-                            lastModified={isNaN(timestamp) ? undefined : new Date(timestamp)}
+                            lastModified={
+                                isNaN(timestamp)
+                                    ? undefined
+                                    : new Date(timestamp)
+                            }
                         />
                     );
                 })}

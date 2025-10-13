@@ -1,7 +1,7 @@
 import { useState } from "preact/compat";
-import WelcomePage from "../pages/WelcomePage";
-import ContentPage from "../pages/ContentPage";
-import UploadPage from "../pages/UploadPage";
+import WelcomePage from "@pages/WelcomePage";
+import ContentPage from "@pages/ContentPage";
+import UploadPage from "@pages/UploadPage";
 
 export default function App() {
     type Page = "welcome" | "content" | "upload";

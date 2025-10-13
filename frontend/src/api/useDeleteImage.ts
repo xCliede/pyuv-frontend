@@ -1,4 +1,4 @@
-import { useApi } from "../hooks/useApi";
+import { useApi } from "@hooks/useApi";
 import { VALIDATION_KEY } from "./useGetImages";
 import { invalidate } from "./validation-bus";
 
@@ -18,7 +18,6 @@ export function useDeleteImage(imageName: string) {
                 if (res.ok) {
                     invalidate(VALIDATION_KEY);
                 }
-
             }),
         opts
     );

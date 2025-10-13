@@ -1,5 +1,5 @@
 // hooks/useApi.ts
-import { subscribeInvalidation } from "@app/api/validation-bus";
+import { subscribeInvalidation } from "@api/validation-bus";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 export type ApiState<T> = {

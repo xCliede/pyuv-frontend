@@ -1,6 +1,6 @@
 import { render } from "react-dom";
 import App from "./app/App";
-import ExitCaptivePage from "./pages/ExitCaptivePage";
+import ExitCaptivePage from "@pages/ExitCaptivePage";
 import "./styles.css";
 
 const root = document.getElementById("root")!;

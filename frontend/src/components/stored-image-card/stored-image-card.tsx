@@ -1,7 +1,7 @@
-import { useDeleteImage } from "@app/api/useDeleteImage";
-import { dateToString } from "@app/lib/date.utils";
-import { truncateMiddle } from "@app/lib/string";
-import ImageCard from "@app/ui/image-card";
+import { useDeleteImage } from "@api/useDeleteImage";
+import { dateToString } from "@lib/date.utils";
+import { truncateMiddle } from "@lib/string";
+import ImageCard from "@ui/image-card";
 import { useCallback, useMemo, useState } from "preact/hooks";
 
 type Props = {

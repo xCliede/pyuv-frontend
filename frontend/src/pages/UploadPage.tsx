@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { truncateMiddle } from "../lib/string";
+import { truncateMiddle } from "@lib/string";
 import {
     Cropper,
     type CropperHandle,
@@ -14,8 +14,18 @@ import { useUploadImage } from "../api/useUploadImage";
 export default function UploadPage() {
     const cropperRef = useRef<CropperHandle>(null);
     const progressResetTimeoutRef = useRef<number | null>(null);
-    const { data: images, isInProgress: isLoadingImages, error: isErrorImages, reinvoke: refetchImages } = useGetImages();
-    const { mutate: uploadImage, isPending: isUploading, error: isErrorUpload, progress: uploadProgress } = useUploadImage();
+    const {
+        data: images,
+        isInProgress: isLoadingImages,
+        error: isErrorImages,
+        reinvoke: refetchImages,
+    } = useGetImages();
+    const {
+        mutate: uploadImage,
+        isPending: isUploading,
+        error: isErrorUpload,
+        progress: uploadProgress,
+    } = useUploadImage();
     const [fileName, setFileName] = useState<string | null>(null);
     const [isDisabledUntilEdit, setIsDisabledUntilEdit] = useState(false);
     const [isCropperReady, setIsCropperReady] = useState(false);
@@ -210,7 +220,9 @@ export default function UploadPage() {
                             />
                             {isUploading && (
                                 <div className="mt-4 w-full max-w-md absolute bg-black/70 p-4 rounded-md flex flex-col items-center">
-                                    <ProgressBar progress={uploadProgress / 100} />
+                                    <ProgressBar
+                                        progress={uploadProgress / 100}
+                                    />
                                     <p className="text-xs text-white/70 mt-1">
                                         Uploading… {uploadProgress}%
                                     </p>
