@@ -1,12 +1,11 @@
 import { useGetImages } from "@api/useGetImages";
 import StoredImageCard from "@components/stored-image-card/stored-image-card";
+import { useNavigation } from "@hooks/useNavigation";
+import { Button } from "@ui/button";
 
-type Props = {
-    onNavigateToUpload?: () => void;
-};
-
-export default function ContentPage({ onNavigateToUpload }: Props) {
+export default function ContentPage() {
     const { data, isInProgress, error } = useGetImages();
+    const { navigate } = useNavigation();
 
     if (isInProgress) return <p>Loading...</p>;
     if (error) return <p>Error loading images</p>;
@@ -16,12 +15,12 @@ export default function ContentPage({ onNavigateToUpload }: Props) {
             <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold">Images</h2>
                 <div>
-                    <button
-                        onClick={() => onNavigateToUpload?.()}
+                    <Button
                         className="px-3 py-1.5 bg-green-600 hover:bg-green-700 rounded-md text-sm font-medium"
+                        onClick={() => navigate("upload")}
                     >
-                        Upload
-                    </button>
+                        Upload More
+                    </Button>
                 </div>
             </div>
 

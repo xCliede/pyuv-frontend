@@ -2,6 +2,7 @@ import { render } from "react-dom";
 import App from "./app/App";
 import ExitCaptivePage from "@pages/ExitCaptivePage";
 import "./styles.css";
+import { NavigationProvider } from "./app/navigation-provider";
 
 const root = document.getElementById("root")!;
 
@@ -13,9 +14,7 @@ function Loading() {
     );
 }
 
-render(<Loading />, root);
-
-export function testCaptiveUserAgent(): boolean {
+function testCaptiveUserAgent(): boolean {
     const { userAgent } = navigator;
 
     if (!userAgent) return false;
@@ -30,8 +29,15 @@ export function testCaptiveUserAgent(): boolean {
     return androidCPL || appleCNA;
 }
 
+render(<Loading />, root);
 (async () => {
     const captive = testCaptiveUserAgent();
     if (captive) render(<ExitCaptivePage />, root);
-    else render(<App />, root);
+    else
+        render(
+            <NavigationProvider>
+                <App />
+            </NavigationProvider>,
+            root
+        );
 })();
