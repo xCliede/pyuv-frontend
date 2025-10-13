@@ -13,7 +13,6 @@ import { useUploadImage } from "../api/useUploadImage";
 
 export default function UploadPage() {
     const cropperRef = useRef<CropperHandle>(null);
-    const progressResetTimeoutRef = useRef<number | null>(null);
     const {
         data: images,
         isInProgress: isLoadingImages,
@@ -42,16 +41,12 @@ export default function UploadPage() {
         };
     }, [uploadedImage]);
 
-    useEffect(() => {
-        return () => {
-            if (progressResetTimeoutRef.current !== null) {
-                window.clearTimeout(progressResetTimeoutRef.current);
-            }
-        };
-    }, []);
-
     const handleFileChange = useCallback(
         (event: React.ChangeEvent<HTMLInputElement>) => {
+            setCropperMode("edit");
+            setIsCropperReady(false);
+            setIsDisabledUntilEdit(false);
+
             const file = event.currentTarget.files?.[0];
             if (file) {
                 const objectUrl = URL.createObjectURL(file);
@@ -65,37 +60,31 @@ export default function UploadPage() {
         []
     );
 
-    const doesFileNameExist = useCallback(
-        (name: string) => images?.some((item) => item.name === name) ?? false,
-        [images]
-    );
-
-    const getUniqueFileName = useCallback(
-        (name: string) => {
-            if (!doesFileNameExist(name)) {
-                return name;
-            }
-
-            let suffix = 1;
-            let candidate = `${name}_${suffix}`;
-
-            while (doesFileNameExist(candidate)) {
-                suffix += 1;
-                candidate = `${name}_${suffix}`;
-            }
-
-            return candidate;
-        },
-        [doesFileNameExist]
-    );
-
     const uniqueFileName = useMemo(() => {
         if (!fileName) {
             return null;
         }
 
-        return getUniqueFileName(fileName);
-    }, [fileName, getUniqueFileName]);
+        if (!images || images.length === 0) {
+            return fileName;
+        }
+
+        const isNameExist = (name: string) =>
+            images.some((item) => item.name === name);
+
+        if (!isNameExist(fileName)) {
+            return fileName;
+        }
+
+        let suffix = 0;
+        let candidate = `${fileName}_${suffix}`;
+
+        do {
+            candidate = `${fileName}_${++suffix}`;
+        } while (isNameExist(candidate));
+
+        return candidate;
+    }, [fileName, images]);
 
     const fileNameLabel = useMemo(() => {
         if (isLoadingImages) {
