@@ -48,7 +48,7 @@ app.get("/api/images", async (_req, res) => {
 });
 
 app.post("/api/upload", async (req, res) => {
-    const { name } = req.query;
+    const name = req.headers["x-filename"];
     if (!name || typeof name !== "string") {
         return res.status(400).json({ error: "Invalid image name" });
     }

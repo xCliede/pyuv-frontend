@@ -2,12 +2,19 @@ export async function sendOctetStreamWithProgress(
     arrayBuffer: ArrayBuffer,
     method: string,
     api: string,
+    additionalHeaders: Record<string, string> = {},
     onProgress: (p: number) => void
 ): Promise<Response> {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open(method, api, true);
         xhr.setRequestHeader("Content-Type", "application/octet-stream");
+
+        if (additionalHeaders) {
+            for (const [key, value] of Object.entries(additionalHeaders)) {
+                xhr.setRequestHeader(key, value);
+            }
+        }
 
         xhr.upload.onprogress = (ev) => {
             if (ev.lengthComputable) {

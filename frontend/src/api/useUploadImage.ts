@@ -18,7 +18,8 @@ export function useUploadImage() {
             await sendOctetStreamWithProgress(
                 buffer,
                 "POST",
-                "/api/upload?name=" + encodeURIComponent(filename),
+                "/api/upload",
+                { "X-Filename": filename },
                 setProgress
             );
         } catch (e) {
