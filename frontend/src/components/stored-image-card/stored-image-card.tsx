@@ -1,8 +1,9 @@
 import { useDeleteImage } from "@api/useDeleteImage";
+import { useTruncatedText } from "@hooks/useTruncatedText";
 import { dateToString } from "@lib/date.utils";
-import { truncateMiddle } from "@lib/string";
+import { Button } from "@ui/button";
 import ImageCard from "@ui/image-card";
-import { useCallback, useMemo, useState } from "preact/hooks";
+import { useCallback, useMemo, useRef, useState } from "preact/hooks";
 
 type Props = {
     imgSrc: string;
@@ -20,6 +21,7 @@ export default function StoredImageCard({
         isInProgress: isDeleteInProgress,
         error,
     } = useDeleteImage(title);
+    const titleRef = useRef<HTMLHeadingElement>(null);
 
     const [deleteCalled, setDeleteCalled] = useState(false);
 
@@ -29,10 +31,7 @@ export default function StoredImageCard({
         return "Deleted";
     }, [isDeleteInProgress, error]);
 
-    const displayTitle = useMemo(
-        () => truncateMiddle(title, 14) ?? title,
-        [title]
-    );
+    const displayTitle = useTruncatedText(titleRef, title, 30);
 
     const lastModifiedString = useMemo(() => {
         return lastModified ? dateToString(lastModified) : "Unknown";
@@ -51,11 +50,12 @@ export default function StoredImageCard({
                     {deleteContentString}
                 </div>
             ) : (
-                <>
-                    <div className="flex-1">
+                <div className="flex flex-row w-full gap-2">
+                    <div className="flex flex-grow flex-col">
                         <h3
-                            className="text-sm font-medium text-white truncate"
+                            className="text-sm font-medium text-white w-full"
                             title={title}
+                            ref={titleRef}
                         >
                             {displayTitle}
                         </h3>
@@ -63,16 +63,13 @@ export default function StoredImageCard({
                             {lastModifiedString}
                         </p>
                     </div>
-
-                    <button
-                        type="button"
-                        aria-label={`Delete ${title}`}
+                    <Button
+                        className="bg-red-600 hover:bg-red-700 text-sm"
                         onClick={deleteCallback}
-                        className="ml-3 inline-flex items-center gap-2 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-sm rounded-md shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
                     >
                         Delete
-                    </button>
-                </>
+                    </Button>
+                </div>
             )}
         </ImageCard>
     );
