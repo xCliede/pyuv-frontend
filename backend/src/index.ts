@@ -48,9 +48,27 @@ app.get("/api/images", async (_req, res) => {
 });
 
 app.post("/api/upload", async (req, res) => {
+    const { name } = req.query;
+    if (!name || typeof name !== "string") {
+        return res.status(400).json({ error: "Invalid image name" });
+    }
+
     // Check headers for content-type octet-stream
     if (req.headers["content-type"] !== "application/octet-stream") {
         return res.status(400).json({ error: "Invalid content-type" });
+    }
+
+    const imagePath = path.join(imagesDir, name);
+    // Check if file already exists
+    try {
+        await fs.access(imagePath);
+        return res.status(409).json({ error: "file already exists" });
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+            console.error("Error checking file existence:", error);
+            return res.status(500).json({ error: "internal server error" });
+        }
+        // File does not exist, continue
     }
 
     const chunks: Buffer[] = [];
@@ -77,9 +95,7 @@ app.post("/api/upload", async (req, res) => {
 
         console.log("File upload complete");
         const buffer = Buffer.concat(chunks);
-        const timems = Date.now();
-        const filePath = path.join(imagesDir, `uploaded_image_${timems}.jpg`);
-        await fs.writeFile(filePath, buffer);
+        await fs.writeFile(imagePath, buffer, { flag: "a+" });
         res.status(201).json({ message: "File uploaded successfully" });
     });
 

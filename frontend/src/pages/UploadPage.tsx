@@ -21,6 +21,7 @@ export default function UploadPage() {
     } = useGetImages();
     const {
         mutate: uploadImage,
+        resetState: resetUploadState,
         isPending: isUploading,
         error: isErrorUpload,
         progress: uploadProgress,
@@ -65,22 +66,25 @@ export default function UploadPage() {
             return null;
         }
 
+        const fileNameNoExt = fileName.replace(/\.[^/.]+$/, "");
+        const jpgFileName = fileNameNoExt + ".jpg";
+
         if (!images || images.length === 0) {
-            return fileName;
+            return jpgFileName;
         }
 
         const isNameExist = (name: string) =>
             images.some((item) => item.name === name);
 
-        if (!isNameExist(fileName)) {
-            return fileName;
+        if (!isNameExist(jpgFileName)) {
+            return jpgFileName;
         }
 
         let suffix = 0;
-        let candidate = `${fileName}_${suffix}`;
+        let candidate = `${fileNameNoExt}_${suffix}.jpg`;
 
         do {
-            candidate = `${fileName}_${++suffix}`;
+            candidate = `${fileNameNoExt}_${++suffix}.jpg`;
         } while (isNameExist(candidate));
 
         return candidate;
@@ -114,6 +118,7 @@ export default function UploadPage() {
     const onEditButtonClick = useCallback(() => {
         setCropperMode("edit");
         setIsDisabledUntilEdit(false);
+        resetUploadState();
     }, []);
 
     const onApplyButtonClick = useCallback(() => {
@@ -137,7 +142,7 @@ export default function UploadPage() {
             size: buffer.byteLength,
         });
 
-        uploadImage(buffer);
+        uploadImage(buffer, uniqueFileName);
         setIsDisabledUntilEdit(true);
     }, [isCropperReady, refetchImages, uniqueFileName]);
 

@@ -9,7 +9,7 @@ export function useUploadImage() {
     const [progress, setProgress] = useState(0);
     const progressResetTimeoutRef = useRef<number | null>(null);
 
-    const mutate = useCallback(async (buffer: ArrayBuffer) => {
+    const mutate = useCallback(async (buffer: ArrayBuffer, filename: string) => {
         setIsPending(true);
         setError(null);
         setProgress(0);
@@ -18,7 +18,7 @@ export function useUploadImage() {
             await sendOctetStreamWithProgress(
                 buffer,
                 "POST",
-                "/api/upload",
+                "/api/upload?name=" + encodeURIComponent(filename),
                 setProgress
             );
         } catch (e) {
@@ -40,5 +40,11 @@ export function useUploadImage() {
         }
     }, []);
 
-    return { mutate, isPending, error, progress };
+    const resetState = useCallback(() => {
+        setIsPending(false);
+        setError(null);
+        setProgress(0);
+    }, []);
+
+    return { mutate, resetState, isPending, error, progress };
 }
