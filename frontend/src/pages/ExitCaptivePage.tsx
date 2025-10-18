@@ -4,33 +4,33 @@ type Lang = "en" | "he";
 
 const STRINGS: Record<Lang, Record<string, string>> = {
     en: {
-        title: "You're almost there!",
-        intro: "You're connected to the device's Wi‑Fi. To access the full interface, open a full browser and visit",
+        title: "Exit Captive Portal",
+        intro: "You're connected to the device's Wi‑Fi. To access the full interface, open a regular browser and visit",
         iosTitle: "iPhone / iPad (iOS)",
         iosSteps:
-            "Tap the ••• (ellipsis) or Share menu and choose the option to continue without internet / 'Use Network As Is'. Then open Safari from your Home Screen. In Safari's address bar enter http://yuv.local and go.",
+            "Tap the ••• (ellipsis) or Share menu and choose the option to continue without internet / 'Use Network As Is'. Then open Safari from your Home Screen. In Safari's address bar enter \"happybdayyuv\" and go.",
         androidTitle: "Android",
         androidSteps:
-            "Tap the ••• (ellipsis) menu and choose the option to continue without internet / 'Use Network As Is'. Then open Chrome or your preferred browser, type http://yuv.local and go.",
+            "Tap the ⋮ (ellipsis) menu and choose the option to continue without internet / 'Use Network As Is'. Then open Chrome or your preferred browser, type \"happybdayyuv\" and go.",
         tipsTitle: "Quick tip",
-        tips: "If the address doesn't work, try the device IP instead using: http://1.2.3.4",
-        langEn: "English",
-        langHe: "עברית",
+        tips: "If the address doesn't work, try the device IP instead using: 1.2.3.4",
     },
     he: {
-        title: "עוד מעט סיימנו!",
-        intro: "אתם מחוברים ל-Wi-Fi של המכשיר. כדי לגשת לממשק המלא, פתחו דפדפן מלא ובקרו בכתובת",
+        title: "יציאה מפורטל קפיטיבי",
+        intro: "אתם מחוברים ל-Wi-Fi של המכשיר. כדי לגשת לממשק המלא, פתחו דפדפן רגיל ובקרו בכתובת",
         iosTitle: "אייפון / אייפד (iOS)",
         iosSteps:
-            "הקישו על תפריט ••• (אליפסיס) או על תפריט השיתוף ובחרו באפשרות להמשיך בלי אינטרנט / 'השתמש ברשת כמו שהיא'. לאחר מכן פתחו את Safari ממסך הבית. בשורת הכתובת של Safari הקלידו http://yuv.local ואשרו.",
+            "הקישו על תפריט ••• (אליפסיס) או על תפריט השיתוף ובחרו באפשרות להמשיך בלי אינטרנט / 'השתמש ברשת כמו שהיא'. לאחר מכן פתחו את Safari ממסך הבית. בשורת הכתובת של Safari הקלידו \"happybdayyuv\" ואשרו.",
         androidTitle: "אנדרואיד",
         androidSteps:
-            "הקישו על תפריט ••• ובחרו באפשרות להמשיך בלי אינטרנט / 'השתמש ברשת כמו שהיא'. לאחר מכן פתחו את Chrome או את הדפדפן המועדף עליכם, הקלידו http://yuv.local ואשרו.",
+            "הקישו על תפריט ⋮ (אליפסיס) ובחרו באפשרות להמשיך בלי אינטרנט / 'השתמש ברשת כמו שהיא'. לאחר מכן פתחו את Chrome או את הדפדפן המועדף עליכם, הקלידו \"happybdayyuv\" ואשרו.",
         tipsTitle: "טיפ מהיר",
-        tips: "אם הכתובת לא עובדת, נסו במקום זאת את כתובת ה-IP של המכשיר: http://1.2.3.4",
-        langEn: "English",
-        langHe: "עברית",
+        tips: "אם הכתובת לא עובדת, נסו במקום זאת את כתובת ה-IP של המכשיר: 1.2.3.4",
     },
+};
+const LANGUAGES = {
+    langEn: "English",
+    langHe: "עברית",
 };
 
 export default function ExitCaptivePage() {
@@ -66,7 +66,7 @@ export default function ExitCaptivePage() {
                             lang === "en" ? "bg-white/10" : "hover:bg-white/6"
                         }`}
                     >
-                        {t("langEn")}
+                        {LANGUAGES.langEn}
                     </button>
                     <button
                         aria-pressed={lang === "he"}
@@ -75,7 +75,7 @@ export default function ExitCaptivePage() {
                             lang === "he" ? "bg-white/10" : "hover:bg-white/6"
                         }`}
                     >
-                        {t("langHe")}
+                        {LANGUAGES.langHe}
                     </button>
                 </div>
             </div>
@@ -83,7 +83,7 @@ export default function ExitCaptivePage() {
             <div className="bg-white/5 rounded-lg p-4 space-y-4">
                 <p className="text-sm text-white/80">
                     {t("intro")}{" "}
-                    <strong className="text-white">http://yuv.local</strong>.
+                    <strong className="text-white">"happybdayyuv"</strong>.
                 </p>
 
                 <div className="space-y-4">

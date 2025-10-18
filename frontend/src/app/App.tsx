@@ -1,9 +1,10 @@
-import WelcomePage from "@pages/WelcomePage";
-import ContentPage from "@pages/ContentPage";
-import UploadPage from "@pages/UploadPage";
 import { useNavigation } from "@hooks/useNavigation";
 import { Layout } from "./layout";
 import { useMemo } from "preact/hooks";
+import WelcomePage from "@pages/WelcomePage";
+import ContentPage from "@pages/ContentPage";
+import UploadPage from "@pages/UploadPage";
+import ExitCaptivePage from "@pages/ExitCaptivePage";
 
 export default function App() {
     const { page, navigate } = useNavigation();
@@ -16,6 +17,8 @@ export default function App() {
                 return <UploadPage />;
             case "content":
                 return <ContentPage />;
+            case "exit-captive":
+                return <ExitCaptivePage />;
             default:
                 return null;
         }

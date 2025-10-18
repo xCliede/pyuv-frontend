@@ -12,7 +12,7 @@ export function Layout(props: Props) {
     const navigationOptions: { label: string; value: Page }[] = [
         { label: "Welcome", value: "welcome" },
         { label: "Upload", value: "upload" },
-        { label: "Content", value: "content" },
+        { label: "Content", value: "content" }
     ];
 
     return (

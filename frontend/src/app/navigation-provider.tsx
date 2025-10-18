@@ -1,7 +1,7 @@
 import { createContext, type ComponentChildren } from "preact";
 import { useCallback, useMemo, useState } from "preact/hooks";
 
-export type Page = "welcome" | "upload" | "content";
+export type Page = "welcome" | "upload" | "content" | "exit-captive";
 
 export type NavigationContextModel = {
     page: Page;
