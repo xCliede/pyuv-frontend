@@ -41,8 +41,6 @@ export const Cropper = forwardRef<CropperHandle, Props>(function Cropper(
     useEffect(() => {
         if (!cropperContainerRef.current) return;
 
-        // Clean up any previous instance
-        cropperWrapper?.destroy();
         setCropperWrapper(null);
         cropperRef.current?.element.remove();
         cropperRef.current = null;
